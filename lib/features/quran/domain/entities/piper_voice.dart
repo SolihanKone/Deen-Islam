@@ -33,8 +33,7 @@ class PiperVoice {
   String get label => name;
 
   /// Shared download / engine cache key. All Kokoro English speakers share one model.
-  String get modelKey =>
-      engine == TtsEngine.kokoro ? 'kokoro-en' : id;
+  String get modelKey => engine == TtsEngine.kokoro ? 'kokoro-en' : id;
 
   static const String defaultId = 'am_michael';
 
@@ -44,12 +43,7 @@ class PiperVoice {
   static const _kokoroEnArchive = 'kokoro-int8-en-v0_19.tar.bz2';
 
   /// Piper English ids from the previous picker — migrate to Kokoro.
-  static const _legacyEnglishPiper = {
-    'hfc_male',
-    'ryan',
-    'john',
-    'alan',
-  };
+  static const _legacyEnglishPiper = {'hfc_male', 'ryan', 'john', 'alan'};
 
   String get archiveUrl => '$_release/$archive';
 
@@ -121,6 +115,14 @@ class PiperVoice {
       if (v.id == id) return v;
     }
     return presets.firstWhere((v) => v.id == defaultId);
+  }
+
+  /// First preset for [language], or the English default.
+  static PiperVoice defaultForLanguage(String language) {
+    for (final v in presets) {
+      if (v.language == language) return v;
+    }
+    return byId(defaultId);
   }
 
   static bool isValidId(String id) => presets.any((v) => v.id == id);

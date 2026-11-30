@@ -13,6 +13,7 @@ class AppSettings extends Equatable {
     required this.defaultTranslationId,
     required this.reciterId,
     required this.quranFontScale,
+    required this.translationFontScale,
     required this.showTranslation,
     required this.prayerNotifications,
     required this.prayerCalculationMethod,
@@ -20,6 +21,9 @@ class AppSettings extends Equatable {
     required this.prayerMethodAuto,
     required this.prayerMadhabAuto,
     required this.translationVoiceId,
+    required this.voiceEn,
+    required this.voiceFr,
+    required this.voiceUr,
     required this.arabicPlaybackSpeed,
     required this.repeatAyah,
     required this.useGpsLocation,
@@ -34,6 +38,9 @@ class AppSettings extends Equatable {
   final String defaultTranslationId;
   final String reciterId;
   final double quranFontScale;
+
+  /// Size of ayah text in mushaf translation mode. Starts at the smallest step.
+  final double translationFontScale;
   final bool showTranslation;
   final bool prayerNotifications;
   final PrayerCalculationMethod prayerCalculationMethod;
@@ -41,6 +48,11 @@ class AppSettings extends Equatable {
   final bool prayerMethodAuto;
   final bool prayerMadhabAuto;
   final String translationVoiceId;
+
+  /// Last chosen voice for each translation language.
+  final String voiceEn;
+  final String voiceFr;
+  final String voiceUr;
   final double arabicPlaybackSpeed;
   final bool repeatAyah;
   final bool useGpsLocation;
@@ -55,6 +67,7 @@ class AppSettings extends Equatable {
     String? defaultTranslationId,
     String? reciterId,
     double? quranFontScale,
+    double? translationFontScale,
     bool? showTranslation,
     bool? prayerNotifications,
     PrayerCalculationMethod? prayerCalculationMethod,
@@ -62,6 +75,9 @@ class AppSettings extends Equatable {
     bool? prayerMethodAuto,
     bool? prayerMadhabAuto,
     String? translationVoiceId,
+    String? voiceEn,
+    String? voiceFr,
+    String? voiceUr,
     double? arabicPlaybackSpeed,
     bool? repeatAyah,
     bool? useGpsLocation,
@@ -76,6 +92,7 @@ class AppSettings extends Equatable {
       defaultTranslationId: defaultTranslationId ?? this.defaultTranslationId,
       reciterId: reciterId ?? this.reciterId,
       quranFontScale: quranFontScale ?? this.quranFontScale,
+      translationFontScale: translationFontScale ?? this.translationFontScale,
       showTranslation: showTranslation ?? this.showTranslation,
       prayerNotifications: prayerNotifications ?? this.prayerNotifications,
       prayerCalculationMethod:
@@ -84,6 +101,9 @@ class AppSettings extends Equatable {
       prayerMethodAuto: prayerMethodAuto ?? this.prayerMethodAuto,
       prayerMadhabAuto: prayerMadhabAuto ?? this.prayerMadhabAuto,
       translationVoiceId: translationVoiceId ?? this.translationVoiceId,
+      voiceEn: voiceEn ?? this.voiceEn,
+      voiceFr: voiceFr ?? this.voiceFr,
+      voiceUr: voiceUr ?? this.voiceUr,
       arabicPlaybackSpeed: arabicPlaybackSpeed ?? this.arabicPlaybackSpeed,
       repeatAyah: repeatAyah ?? this.repeatAyah,
       useGpsLocation: useGpsLocation ?? this.useGpsLocation,
@@ -104,14 +124,38 @@ class AppSettings extends Equatable {
         box['translation_voice'] as String? ??
         box['piper_tts_voice'] as String? ??
         box['gemini_tts_voice'] as String?;
+    final active = PiperVoice.byId(PiperVoice.migrateStoredId(voiceId));
+    String remembered(String language, String key) {
+      final stored = box[key] as String?;
+      if (stored != null &&
+          PiperVoice.isValidId(stored) &&
+          PiperVoice.byId(stored).language == language) {
+        return stored;
+      }
+      if (active.language == language) return active.id;
+      return PiperVoice.defaultForLanguage(language).id;
+    }
+
+    final voiceEn = remembered('en', 'translation_voice_en');
+    final voiceFr = remembered('fr', 'translation_voice_fr');
+    final voiceUr = remembered('ur', 'translation_voice_ur');
+    final editionId =
+        box['translation'] as String? ?? QuranEditions.englishSahih;
+    final editionLang = PiperVoice.languageForEdition(editionId);
+    final voiceForEdition = switch (editionLang) {
+      'fr' => voiceFr,
+      'ur' => voiceUr,
+      _ => voiceEn,
+    };
 
     return AppSettings(
       themeMode: mode,
       localeCode: box['locale'] as String? ?? 'en',
-      defaultTranslationId:
-          box['translation'] as String? ?? QuranEditions.englishSahih,
+      defaultTranslationId: editionId,
       reciterId: box['reciter'] as String? ?? 'mishary',
       quranFontScale: (box['font_scale'] as num?)?.toDouble() ?? 1.0,
+      translationFontScale:
+          (box['translation_font_scale'] as num?)?.toDouble() ?? 0.85,
       showTranslation: box['show_translation'] as bool? ?? true,
       prayerNotifications: box['prayer_notifications'] as bool? ?? false,
       prayerCalculationMethod: PrayerCalculationMethod.parse(
@@ -124,7 +168,10 @@ class AppSettings extends Equatable {
       prayerMadhabAuto:
           box['prayer_madhab_auto'] as bool? ??
           ((box['prayer_madhab'] as String?) != 'hanafi'),
-      translationVoiceId: PiperVoice.migrateStoredId(voiceId),
+      translationVoiceId: voiceForEdition,
+      voiceEn: voiceEn,
+      voiceFr: voiceFr,
+      voiceUr: voiceUr,
       arabicPlaybackSpeed: ArabicPlaybackSpeed.sanitize(
         (box['arabic_playback_speed'] as num?)?.toDouble(),
       ),
@@ -149,6 +196,7 @@ class AppSettings extends Equatable {
     'translation': defaultTranslationId,
     'reciter': reciterId,
     'font_scale': quranFontScale,
+    'translation_font_scale': translationFontScale,
     'show_translation': showTranslation,
     'prayer_notifications': prayerNotifications,
     'prayer_method': prayerCalculationMethod.name,
@@ -156,6 +204,9 @@ class AppSettings extends Equatable {
     'prayer_method_auto': prayerMethodAuto,
     'prayer_madhab_auto': prayerMadhabAuto,
     'translation_voice': translationVoiceId,
+    'translation_voice_en': voiceEn,
+    'translation_voice_fr': voiceFr,
+    'translation_voice_ur': voiceUr,
     'arabic_playback_speed': arabicPlaybackSpeed,
     'repeat_ayah': repeatAyah,
     'use_gps_location': useGpsLocation,
@@ -172,6 +223,7 @@ class AppSettings extends Equatable {
     defaultTranslationId,
     reciterId,
     quranFontScale,
+    translationFontScale,
     showTranslation,
     prayerNotifications,
     prayerCalculationMethod,
@@ -179,6 +231,9 @@ class AppSettings extends Equatable {
     prayerMethodAuto,
     prayerMadhabAuto,
     translationVoiceId,
+    voiceEn,
+    voiceFr,
+    voiceUr,
     arabicPlaybackSpeed,
     repeatAyah,
     useGpsLocation,
@@ -187,7 +242,45 @@ class AppSettings extends Equatable {
     locationCountry,
     adhanSound,
   ];
+
+  String voiceForLanguage(String language) => switch (language) {
+    'fr' => voiceFr,
+    'ur' => voiceUr,
+    _ => voiceEn,
+  };
+
+  /// Selects [voiceId] and, when that voice speaks another language, switches
+  /// the translation edition so playback uses the voice that was tapped.
+  AppSettings withTranslationVoice(String voiceId) {
+    final voice = PiperVoice.byId(voiceId);
+    final editionLang = PiperVoice.languageForEdition(defaultTranslationId);
+    return copyWith(
+      translationVoiceId: voice.id,
+      defaultTranslationId: editionLang == voice.language
+          ? defaultTranslationId
+          : editionForVoiceLanguage(voice.language),
+      voiceEn: voice.language == 'en' ? voice.id : voiceEn,
+      voiceFr: voice.language == 'fr' ? voice.id : voiceFr,
+      voiceUr: voice.language == 'ur' ? voice.id : voiceUr,
+    );
+  }
+
+  /// Selects a translation edition and the voice last used for that language.
+  AppSettings withTranslationEdition(String editionId) {
+    final lang = PiperVoice.languageForEdition(editionId);
+    final remembered = voiceForLanguage(lang);
+    final voice = PiperVoice.byId(remembered).language == lang
+        ? remembered
+        : PiperVoice.defaultForLanguage(lang).id;
+    return copyWith(defaultTranslationId: editionId, translationVoiceId: voice);
+  }
 }
+
+String editionForVoiceLanguage(String language) => switch (language) {
+  'fr' => QuranEditions.french,
+  'ur' => QuranEditions.urdu,
+  _ => QuranEditions.englishSahih,
+};
 
 String countryFromLabel(String label) {
   final i = label.lastIndexOf(',');

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/l10n/app_strings.dart';
 import '../../../quran/domain/entities/piper_voice.dart';
+import '../../../quran/presentation/providers/quran_player_provider.dart';
 import '../../../quran/services/translation_voice_preview.dart';
 import '../providers/settings_provider.dart';
 
@@ -69,6 +70,9 @@ class _TranslationVoiceSheetState
   Future<void> _select(String id) async {
     await ref.read(settingsProvider.notifier).setTranslationVoice(id);
     if (!mounted) return;
+    // The ayah restarts in the new voice. A sample on top of that sounds like
+    // the voice never changed.
+    if (ref.read(quranPlayerProvider).isPlayingTranslation) return;
     setState(() {
       _playingId = id;
       _loading = true;
@@ -99,27 +103,14 @@ class _TranslationVoiceSheetState
     }
   }
 
-  List<_VoiceRow> _voiceRows(AppStrings t) {
-    final rows = <_VoiceRow>[];
-    void addGroup(String title, String language) {
-      rows.add(_VoiceRow.header(title));
-      for (final v in PiperVoice.presets) {
-        if (v.language == language) rows.add(_VoiceRow.voice(v));
-      }
-    }
-
-    addGroup(t.voiceGroupEnglishKokoro, 'en');
-    addGroup(t.voiceGroupFrenchPiper, 'fr');
-    addGroup(t.voiceGroupUrduPiper, 'ur');
-    return rows;
-  }
+  List<PiperVoice> get _voices => PiperVoice.presets;
 
   @override
   Widget build(BuildContext context) {
     final selected = ref.watch(settingsProvider).translationVoiceId;
     final scheme = Theme.of(context).colorScheme;
     final t = AppStrings.of(context);
-    final rows = _voiceRows(t);
+    final voices = _voices;
 
     return DraggableScrollableSheet(
       expand: false,
@@ -156,27 +147,9 @@ class _TranslationVoiceSheetState
               child: ListView.builder(
                 controller: scrollController,
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-                itemCount: rows.length,
+                itemCount: voices.length,
                 itemBuilder: (context, index) {
-                  final row = rows[index];
-                  if (row.header != null) {
-                    return Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        6,
-                        index == 0 ? 4 : 16,
-                        6,
-                        8,
-                      ),
-                      child: Text(
-                        row.header!,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    );
-                  }
-                  final voice = row.voice!;
+                  final voice = voices[index];
                   final isSelected = voice.id == selected;
                   final isLoading = voice.id == _playingId && _loading;
                   final isHearing = voice.id == _playingId && !_loading;
@@ -214,7 +187,7 @@ class _TranslationVoiceSheetState
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      '${t.voiceLanguage(voice.language)} · ${t.voiceStyle(voice.style)}',
+                                      '${t.voiceStyle(voice.style)} · ${t.voiceLanguage(voice.language)}',
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodySmall
@@ -262,14 +235,4 @@ class _TranslationVoiceSheetState
       },
     );
   }
-}
-
-class _VoiceRow {
-  const _VoiceRow._({this.header, this.voice});
-
-  factory _VoiceRow.header(String title) => _VoiceRow._(header: title);
-  factory _VoiceRow.voice(PiperVoice voice) => _VoiceRow._(voice: voice);
-
-  final String? header;
-  final PiperVoice? voice;
 }

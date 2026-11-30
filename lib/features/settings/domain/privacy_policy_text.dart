@@ -1,7 +1,7 @@
 /// In-app copy of the Deen Islam privacy policy.
 /// Keep in sync with `legal/privacy_policy.html`.
 abstract final class PrivacyPolicyText {
-  static const String lastUpdated = 'September 1, 2026';
+  static const String lastUpdated = 'November 30, 2026';
 
   static const String title = 'Privacy Policy';
 
@@ -13,7 +13,7 @@ abstract final class PrivacyPolicyText {
       };
 
   static const String bodyAr = '''
-آخر تحديث: 1 سبتمبر 2026
+آخر تحديث: 30 نوفمبر 2026
 
 دين إسلام تطبيق للقرآن والصلاة والعبادة. توضح هذه السياسة المعلومات التي يستخدمها التطبيق وكيف.
 
@@ -38,7 +38,8 @@ abstract final class PrivacyPolicyText {
 تحتاج بعض الميزات إلى الإنترنت:
 • يُحمَّل صوت التلاوة من شبكة خارجية (cdn.islamic.app) عند تشغيل الآيات.
 • صوت الترجمة يعمل على جهازك. الإنجليزية تستخدم كوكورو (نحو 100 ميغابايت مرة واحدة). الفرنسية والأردية تستخدمان بايبر (نحو 12–20 ميغابايت لكل صوت). تُحمَّل النماذج من GitHub أول مرة. بعد ذلك لا يحتاج النطق إلى الإنترنت ولا يُرسل النص إلى Google.
-• قد تُجلب الخطوط من Google Fonts عند الحاجة.
+• إذا بحثت عن مدينة، يُرسل اسم المكان الذي تكتبه إلى Photon (Komoot) وعند الحاجة إلى OpenStreetMap Nominatim للعثور على إحداثياتها. لا يُرسل موقع GPS مع هذا البحث.
+• نص القرآن والترجمات والخطوط مضمّنة في التطبيق.
 
 لا نستخدم إعلانات ولا أدوات تحليلات.
 
@@ -72,7 +73,7 @@ abstract final class PrivacyPolicyText {
 ''';
 
   static const String bodyUr = '''
-آخری تازہ کاری: 1 ستمبر 2026
+آخری تازہ کاری: 30 نومبر 2026
 
 دین اسلام قرآن، نماز اور عبادت کا ساتھی ایپ ہے۔ یہ پالیسی بتاتی ہے کہ ایپ کون سی معلومات استعمال کرتی ہے۔
 
@@ -97,7 +98,8 @@ abstract final class PrivacyPolicyText {
 کچھ فیچرز کے لیے انٹرنیٹ چاہیے:
 • تلاوت cdn.islamic.app سے آتی ہے۔
 • ترجمے کی آواز آپ کے فون پر چلتی ہے۔ انگریزی کوکورو استعمال کرتی ہے (~۱۰۰ ایم بی ایک بار)۔ فرانسیسی اور اردو پائپر استعمال کرتی ہیں (~۱۲–۲۰ ایم بی فی آواز)۔ ماڈل پہلی بار گٹ ہب سے آتے ہیں۔ اس کے بعد انٹرنیٹ کی ضرورت نہیں اور متن گوگل کو نہیں جاتا۔
-• فونٹس گوگل فونٹس سے آ سکتے ہیں۔
+• اگر آپ شہر تلاش کریں تو لکھا ہوا نام Photon (Komoot) کو جاتا ہے، اور ضرورت پڑنے پر OpenStreetMap Nominatim کو، تاکہ اس شہر کے نقاط ملیں۔ GPS مقام اس تلاش کے ساتھ نہیں جاتا۔
+• قرآن کا متن، ترجمے اور فونٹس ایپ میں شامل ہیں۔
 
 ہم اشتہارات یا اینالیٹکس نہیں چلاتے۔
 
@@ -131,7 +133,7 @@ App Store پر دین اسلام کا صفحہ یا وہاں درج ڈویلپر
 ''';
 
   static const String bodyFr = '''
-Dernière mise à jour : 1 septembre 2026
+Dernière mise à jour : 30 novembre 2026
 
 Deen Islam est une application de Coran, de prière et d’adoration. Cette politique décrit les informations utilisées et leur usage.
 
@@ -156,7 +158,8 @@ Signets, position de lecture, thème, langue et récitateur restent sur l’appa
 Certaines fonctions nécessitent Internet :
 • L’audio de récitation vient de cdn.islamic.app.
 • La voix de traduction tourne sur l’appareil. L’anglais utilise Kokoro (~100 Mo une fois, partagé). Le français et l’ourdou utilisent Piper (~12–20 Mo par voix). Les modèles sont téléchargés depuis GitHub la première fois. Ensuite, la lecture n’a plus besoin d’Internet et le texte n’est pas envoyé à Google.
-• Les polices peuvent venir de Google Fonts.
+• Si vous cherchez une ville, le nom saisi est envoyé à Photon (Komoot) et, si besoin, à OpenStreetMap Nominatim pour en trouver les coordonnées. La position GPS n’est pas envoyée avec cette recherche.
+• Le texte du Coran, les traductions et les polices sont inclus dans l’app.
 
 Pas de publicité ni de SDK d’analyse.
 
@@ -190,7 +193,7 @@ Identifiant : com.solihan.deenConnect
 ''';
 
   static const String body = '''
-Last updated: September 1, 2026
+Last updated: November 30, 2026
 
 Deen Islam (“the app”) is a Quran, prayer, and worship companion. This policy describes what information the app uses and how.
 
@@ -216,7 +219,8 @@ Some features need the internet:
 
 • Quran recitation audio is loaded from a third-party content network (cdn.islamic.app) when you play ayahs.
 • Translation voice runs on your device. English uses Kokoro (~100 MB, downloaded once and shared across English voices). French and Urdu use Piper (~12–20 MB per voice). Models are downloaded from GitHub the first time you choose a voice. After that, translation speech does not need the internet and is not sent to Google.
-• Fonts may be fetched from Google Fonts when the app first needs them.
+• If you search for a city, the place name you type is sent to Photon (Komoot) and, if needed, OpenStreetMap Nominatim so the app can find that city’s coordinates. Your GPS position is not sent with that search.
+• Quran text, translations, and fonts are included in the app.
 
 We do not run advertising or analytics SDKs. Store-release builds do not include a bundled API key or install-tracking URL.
 

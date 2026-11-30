@@ -9,7 +9,7 @@ import '../../../prayer/presentation/providers/prayer_providers.dart';
 import '../../../prayer/presentation/widgets/prayer_city_sheet.dart';
 import '../../../../core/l10n/app_strings.dart';
 
-/// Live next-prayer overlay for the dashboard hero (centered, framed).
+/// Live clock and next-prayer overlay for the dashboard hero.
 class DashboardPrayerOverlay extends ConsumerStatefulWidget {
   const DashboardPrayerOverlay({super.key});
 
@@ -26,8 +26,18 @@ class _DashboardPrayerOverlayState
   @override
   void initState() {
     super.initState();
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _now = DateTime.now());
+    _armClock();
+  }
+
+  /// Fires on the next real second, then reschedules, so the clock matches
+  /// the phone instead of drifting on a timer started mid-second.
+  void _armClock() {
+    final now = DateTime.now();
+    final waitMs = 1000 - now.millisecond;
+    _tick = Timer(Duration(milliseconds: waitMs == 0 ? 1000 : waitMs), () {
+      if (!mounted) return;
+      setState(() => _now = DateTime.now());
+      _armClock();
     });
   }
 
@@ -43,18 +53,27 @@ class _DashboardPrayerOverlayState
     final tomorrow = ref.watch(prayerTimesTomorrowProvider).valueOrNull;
     final strings = AppStrings.of(context);
 
+    final clock = _LiveClock(now: _now, strings: strings);
+
     return async.when(
       data: (day) {
         final next = prayer_next.nextPrayer(_now, day, tomorrow: tomorrow);
         if (next == null) {
           return _PrayerFrame(
-            child: Text(
-              strings.allPrayersComplete,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                clock,
+                const SizedBox(height: 6),
+                Text(
+                  strings.allPrayersComplete,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
           );
         }
@@ -65,6 +84,8 @@ class _DashboardPrayerOverlayState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              clock,
+              const SizedBox(height: 6),
               Text(
                 strings.nextPrayer,
                 textAlign: TextAlign.center,
@@ -78,21 +99,14 @@ class _DashboardPrayerOverlayState
               ),
               const SizedBox(height: 2),
               Text(
-                strings.prayerName(next.key),
+                '${strings.prayerName(next.key)} · ${strings.formatTime(next.value)}',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  height: 1.05,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                strings.formatTime(next.value),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: const Color(0xFFE8C547),
                   fontWeight: FontWeight.w800,
+                  height: 1.05,
                 ),
               ),
               const SizedBox(height: 6),
@@ -121,28 +135,67 @@ class _DashboardPrayerOverlayState
         );
       },
       loading: () => _PrayerFrame(
-        child: Text(
-          strings.loadingPrayerTimes,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.9),
-            fontWeight: FontWeight.w600,
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            clock,
+            const SizedBox(height: 6),
+            Text(
+              strings.loadingPrayerTimes,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.9),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       ),
       error: (_, __) => GestureDetector(
         onTap: () => showPrayerCitySheet(context: context, ref: ref),
         child: _PrayerFrame(
-          child: Text(
-            strings.chooseCity,
-            textAlign: TextAlign.center,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.9),
-              fontWeight: FontWeight.w600,
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              clock,
+              const SizedBox(height: 6),
+              Text(
+                strings.chooseCity,
+                textAlign: TextAlign.center,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.9),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LiveClock extends StatelessWidget {
+  const _LiveClock({required this.now, required this.strings});
+
+  final DateTime now;
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final hour24 = MediaQuery.alwaysUse24HourFormatOf(context);
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Text(
+        strings.formatClock(now, hour24: hour24),
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+          color: const Color(0xFFE8C547),
+          fontWeight: FontWeight.w800,
+          height: 1,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
     );

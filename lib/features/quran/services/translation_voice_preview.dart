@@ -8,7 +8,7 @@ import 'piper_tts_client.dart';
 /// Plays a translation-voice sample. First success is saved on disk.
 class TranslationVoicePreview {
   TranslationVoicePreview({PiperTtsClient? piper})
-      : _piper = piper ?? PiperTtsClient();
+    : _piper = piper ?? PiperTtsClient();
 
   final PiperTtsClient _piper;
   final AudioPlayer _player = AudioPlayer();
@@ -19,24 +19,33 @@ class TranslationVoicePreview {
   Future<bool> isModelReady(String voice) => _piper.isModelReady(voice);
 
   /// Downloads the model if needed, synthesizes, then plays.
-  Future<void> play({
-    required String voice,
-    VoidCallback? onAudioReady,
-  }) async {
+  Future<void> play({required String voice, VoidCallback? onAudioReady}) async {
     final token = ++_token;
     await _player.stop();
 
     final file = await _piper.synthesizePreview(voice);
     if (token != _token) return;
     onAudioReady?.call();
+    await _player.stop();
+    if (token != _token) return;
     await _player.setAudioSource(AudioSource.file(file.path));
     if (token != _token) return;
+    var armed = false;
+    final done = _player.playerStateStream.firstWhere((s) {
+      if (token != _token) return true;
+      if (!armed) {
+        if (s.processingState == ProcessingState.loading ||
+            s.processingState == ProcessingState.buffering ||
+            s.processingState == ProcessingState.ready ||
+            s.playing) {
+          armed = true;
+        }
+        return false;
+      }
+      return s.processingState == ProcessingState.completed;
+    });
     await _player.play();
-    await _player.playerStateStream.firstWhere(
-      (s) =>
-          s.processingState == ProcessingState.completed ||
-          s.processingState == ProcessingState.idle,
-    );
+    await done;
   }
 
   Future<void> stop() async {

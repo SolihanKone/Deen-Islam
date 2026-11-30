@@ -15,6 +15,8 @@ final settingsProvider = NotifierProvider<SettingsNotifier, AppSettings>(
 
 class SettingsNotifier extends Notifier<AppSettings> {
   Box<dynamic> get _box => Hive.box<dynamic>(HiveBoxes.settings);
+  Future<void> _writeTail = Future<void>.value();
+  var _writeGen = 0;
 
   @override
   AppSettings build() {
@@ -25,11 +27,21 @@ class SettingsNotifier extends Notifier<AppSettings> {
     return AppSettings.fromMap(map);
   }
 
-  Future<void> _persist(AppSettings next) async {
-    for (final e in next.toMap().entries) {
-      await _box.put(e.key, e.value);
-    }
+  /// Publishes [next] immediately. An older save that is still writing cannot
+  /// put the previous voice back.
+  Future<void> _persist(AppSettings next) {
     state = next;
+    final gen = ++_writeGen;
+    final snapshot = next.toMap();
+    final run = _writeTail.then((_) async {
+      if (gen != _writeGen) return;
+      for (final e in snapshot.entries) {
+        if (gen != _writeGen) return;
+        await _box.put(e.key, e.value);
+      }
+    });
+    _writeTail = run.catchError((Object _) {});
+    return run;
   }
 
   Future<void> setTheme(ThemeMode mode) =>
@@ -39,17 +51,17 @@ class SettingsNotifier extends Notifier<AppSettings> {
   Future<void> setLocale(String code) async {
     final translationId = translationIdForLocale(code);
     await _persist(
-      state.copyWith(localeCode: code, defaultTranslationId: translationId),
+      state.withTranslationEdition(translationId).copyWith(localeCode: code),
     );
   }
 
   Future<void> setTranslation(String id) =>
-      _persist(state.copyWith(defaultTranslationId: id));
+      _persist(state.withTranslationEdition(id));
 
   Future<void> setReciter(String id) => _persist(state.copyWith(reciterId: id));
 
   Future<void> setTranslationVoice(String id) =>
-      _persist(state.copyWith(translationVoiceId: id));
+      _persist(state.withTranslationVoice(id));
 
   Future<void> setArabicPlaybackSpeed(double speed) => _persist(
     state.copyWith(arabicPlaybackSpeed: ArabicPlaybackSpeed.sanitize(speed)),
@@ -57,6 +69,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   Future<void> setFontScale(double v) =>
       _persist(state.copyWith(quranFontScale: v.clamp(0.85, 1.6)));
+
+  Future<void> setTranslationFontScale(double v) =>
+      _persist(state.copyWith(translationFontScale: v.clamp(0.85, 1.6)));
 
   Future<void> setShowTranslation(bool v) =>
       _persist(state.copyWith(showTranslation: v));

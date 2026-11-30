@@ -22,8 +22,8 @@ export 'quran_player_state.dart';
 
 final quranPlayerProvider =
     NotifierProvider<QuranPlayerController, QuranPlayerState>(
-  QuranPlayerController.new,
-);
+      QuranPlayerController.new,
+    );
 
 class QuranPlayerController extends Notifier<QuranPlayerState> {
   final AudioPlayer _player = AudioPlayer(handleInterruptions: false);
@@ -78,12 +78,13 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
         unawaited(_applyArabicSpeed());
       }
       if (!_sequenceActive || !state.includeTranslationAudio) return;
-      final voiceChanged =
-          prev?.translationVoiceId != next.translationVoiceId;
+      final voiceChanged = prev?.translationVoiceId != next.translationVoiceId;
       final translationChanged =
           prev?.defaultTranslationId != next.defaultTranslationId;
       if (!voiceChanged && !translationChanged) return;
-      if (!state.isPlayingTranslation) return;
+      // Cut the current translation as soon as the choice changes. Arabic
+      // recitation is a different player and keeps going.
+      if (!state.isPlayingTranslation && !_tts.isBusy) return;
       unawaited(_tts.interrupt());
     });
     _initSession();
@@ -121,7 +122,8 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
       _syncLockScreen();
     });
     _player.playerStateStream.listen((ps) async {
-      final buffering = ps.processingState == ProcessingState.loading ||
+      final buffering =
+          ps.processingState == ProcessingState.loading ||
           ps.processingState == ProcessingState.buffering;
       if (buffering != state.loading) {
         state = state.copyWith(loading: buffering);
@@ -243,8 +245,7 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
     if (startPage == null) return urls;
     final reciter = _reciter;
     var page = startPage + 1;
-    while (urls.length < _arabicPrefetchMaxFiles &&
-        page <= q.totalPagesCount) {
+    while (urls.length < _arabicPrefetchMaxFiles && page <= q.totalPagesCount) {
       for (final item in MushafNavigation.playbackItemsOnPage(page)) {
         urls.add(
           item.isBismillah
@@ -315,7 +316,8 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
       if (_arabicPastTranslationLead()) finish(true);
     }
 
-    var armed = _player.playing ||
+    var armed =
+        _player.playing ||
         _player.processingState == ProcessingState.ready ||
         _player.processingState == ProcessingState.buffering ||
         _player.processingState == ProcessingState.completed;
@@ -405,9 +407,7 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
     List<MushafPlaybackItem> items, {
     required String recentKey,
   }) async {
-    final urls = [
-      for (final item in items) _urlForMushafItem(item),
-    ];
+    final urls = [for (final item in items) _urlForMushafItem(item)];
     _setArabicQueue(
       urls,
       continueMushaf: state.mushafContinuePages,
@@ -417,9 +417,7 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
     for (final url in urls) {
       sources.add(await RecitationAudioCache.instance.sourceForUrl(url));
     }
-    await _player.setAudioSource(
-      ConcatenatingAudioSource(children: sources),
-    );
+    await _player.setAudioSource(ConcatenatingAudioSource(children: sources));
     await _applyArabicSpeed();
     await _player.play();
     _activeConcatEpoch = _playbackEpoch;
@@ -458,10 +456,7 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
           recentKey: 'mushaf|page|$pageNumber',
         );
       } else {
-        await _playMushafItems(
-          items,
-          recentKey: 'mushaf|page|$pageNumber',
-        );
+        await _playMushafItems(items, recentKey: 'mushaf|page|$pageNumber');
       }
     } catch (e) {
       state = state.copyWith(loading: false, error: e.toString());
@@ -563,8 +558,10 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
           _syncLockScreen();
 
           if (item.isBismillah || item.ayah == null) {
-            final finishedArabic =
-                await _playMushafItemAndWait(item, token: token);
+            final finishedArabic = await _playMushafItemAndWait(
+              item,
+              token: token,
+            );
             if (!finishedArabic ||
                 _sequenceCancelled ||
                 token != _sequenceToken) {
@@ -582,9 +579,7 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
             r.ayahUrl(item.surah, item.ayah!),
             token: token,
           );
-          if (!finishedLead ||
-              _sequenceCancelled ||
-              token != _sequenceToken) {
+          if (!finishedLead || _sequenceCancelled || token != _sequenceToken) {
             return;
           }
 
@@ -666,8 +661,8 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
               await _awaitUnpaused();
               continue;
             }
-            final stillSame = ref.read(settingsProvider).translationVoiceId ==
-                    voice &&
+            final stillSame =
+                ref.read(settingsProvider).translationVoiceId == voice &&
                 ref.read(settingsProvider).defaultTranslationId == editionId;
             if (!finished || !stillSame) {
               continue;
@@ -717,11 +712,7 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
       settings.defaultTranslationId,
     );
     final text = q
-        .getVerseTranslation(
-          item.surah,
-          item.ayah!,
-          translation: edition,
-        )
+        .getVerseTranslation(item.surah, item.ayah!, translation: edition)
         .trim();
     if (text.isEmpty) return;
     await _tts.prefetch(
@@ -782,8 +773,7 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
     required String recentKey,
   }) async {
     final items = [
-      for (final a in ayahs)
-        (isBismillah: false, surah: a.surah, ayah: a.ayah),
+      for (final a in ayahs) (isBismillah: false, surah: a.surah, ayah: a.ayah),
     ];
     await _playMushafItems(items, recentKey: recentKey);
   }
@@ -965,9 +955,7 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
           _reciter.ayahUrl(surahNumber, ayah),
           token: token,
         );
-        if (!finishedLead ||
-            _sequenceCancelled ||
-            token != _sequenceToken) {
+        if (!finishedLead || _sequenceCancelled || token != _sequenceToken) {
           return;
         }
 
@@ -980,11 +968,12 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
         if (_sequenceCancelled || token != _sequenceToken) return;
 
         if (nextText.isNotEmpty) {
+          final upcoming = ref.read(settingsProvider);
           unawaited(
             _tts.prefetch(
               nextText,
-              translationId: translationId,
-              voice: ttsVoice,
+              translationId: upcoming.defaultTranslationId,
+              voice: upcoming.translationVoiceId,
             ),
           );
         }
@@ -994,8 +983,9 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
           final activeTranslationId = latest.defaultTranslationId;
           final activeVoice = latest.translationVoiceId;
           final liveText = _liveTranslationText(surahNumber, ayah);
-          final speakText =
-              liveText.isNotEmpty ? liveText : (translations[ayah]?.trim() ?? '');
+          final speakText = liveText.isNotEmpty
+              ? liveText
+              : (translations[ayah]?.trim() ?? '');
           if (speakText.isEmpty) break;
 
           if (activeVoice != ttsVoice ||
@@ -1040,10 +1030,7 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
           }
           if (_sequenceCancelled || token != _sequenceToken) return;
           if (_sequencePaused) {
-            state = state.copyWith(
-              isPlayingTranslation: false,
-              playing: false,
-            );
+            state = state.copyWith(isPlayingTranslation: false, playing: false);
             await _awaitUnpaused();
             continue;
           }
@@ -1051,7 +1038,7 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
               ref.read(settingsProvider).translationVoiceId == activeVoice;
           final stillSameEdition =
               ref.read(settingsProvider).defaultTranslationId ==
-                  activeTranslationId;
+              activeTranslationId;
           if (!finished || !stillSameVoice || !stillSameEdition) {
             continue;
           }
@@ -1133,10 +1120,7 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
     if (state.isMushafPlayback) {
       final next = _adjacentMushafItem(delta);
       if (next == null) return;
-      await playMushafFromItem(
-        next,
-        continuePages: state.mushafContinuePages,
-      );
+      await playMushafFromItem(next, continuePages: state.mushafContinuePages);
       return;
     }
     final surah = state.surahNumber;
@@ -1178,8 +1162,7 @@ class QuranPlayerController extends Notifier<QuranPlayerState> {
       artist: _reciter.name,
       playing: state.playing || state.isPlayingTranslation,
       loading: state.loading,
-      seekable:
-          !state.isPlayingTranslation && !state.includeTranslationAudio,
+      seekable: !state.isPlayingTranslation && !state.includeTranslationAudio,
       position: state.position,
       duration: state.duration,
     );

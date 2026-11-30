@@ -125,6 +125,16 @@ class AppStrings {
     }
   }
 
+  /// Current clock, including seconds, in the phone's 12- or 24-hour style.
+  String formatClock(DateTime d, {bool hour24 = false}) {
+    final pattern = hour24 ? 'HH:mm:ss' : 'h:mm:ss a';
+    try {
+      return DateFormat(pattern, _dateLocale).format(d);
+    } catch (_) {
+      return DateFormat(pattern).format(d);
+    }
+  }
+
   String countdown(Duration diff) {
     final d = diff.isNegative ? Duration.zero : diff;
     final h = d.inHours;
@@ -698,10 +708,10 @@ class AppStrings {
     fr: 'Voix hors ligne pour la traduction',
   );
   String get translationVoiceSubtitle => _t(
-    'Tap to hear a sample. English uses Kokoro (~100 MB once, shared). French and Urdu use Piper (~20 MB each). After that, speech stays on this phone.',
-    ar: 'اضغط لسماع عيّنة. الإنجليزية تستخدم كوكورو (نحو 100 ميغابايت مرة واحدة). الفرنسية والأردية تستخدمان بايبر (نحو 20 ميغابايت لكل صوت). ثم يعمل دون إنترنت.',
-    ur: 'نمونہ سننے کے لیے ٹیپ کریں۔ انگریزی کوکورو استعمال کرتی ہے (~۱۰۰ ایم بی ایک بار)۔ فرانسیسی اور اردو پائپر استعمال کرتی ہیں (~۲۰ ایم بی فی آواز)۔ پھر آف لائن چلتی ہے۔',
-    fr: 'Touchez pour entendre un échantillon. L’anglais utilise Kokoro (~100 Mo une fois, partagé). Le français et l’ourdou utilisent Piper (~20 Mo chacun). Ensuite, la lecture reste sur cet appareil.',
+    'Tap a voice to hear a sample. The first play downloads it once, then speech stays on this phone.',
+    ar: 'اضغط على صوت لسماع عيّنة. التشغيل الأول ينزّله مرة واحدة، ثم يبقى على هذا الهاتف.',
+    ur: 'نمونہ سننے کے لیے آواز پر ٹیپ کریں۔ پہلی بار ڈاؤن لوڈ ہوتی ہے، پھر اسی فون پر رہتی ہے۔',
+    fr: 'Touchez une voix pour entendre un échantillon. La première lecture la télécharge une fois, puis elle reste sur cet appareil.',
   );
   String get voiceGroupEnglishKokoro => _t(
     'English · Kokoro',

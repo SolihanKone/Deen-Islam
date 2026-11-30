@@ -8,33 +8,47 @@ class MadinahSurahHeader extends StatelessWidget {
     required this.surahNumber,
     this.accentColor,
     this.width,
-    this.compact = false,
+    this.frameHeight,
   });
 
   final int surahNumber;
   final Color? accentColor;
+
+  /// Outer width of the banner, including the small side inset.
   final double? width;
-  final bool compact;
+
+  /// Banner height. When omitted, the frame keeps its natural aspect.
+  final double? frameHeight;
+
+  static const inset = 4.0;
+  static const aspect = 0.155;
+
+  static double naturalHeight(double width) {
+    final frameWidth = (width - inset * 2).clamp(0.0, double.infinity);
+    return frameWidth * aspect;
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final accent = accentColor ?? scheme.primary;
     final headerWidth = width ?? MediaQuery.sizeOf(context).width;
-    final horizontalInset = compact ? 10.0 : 14.0;
-    final frameWidth = headerWidth - (horizontalInset * 2);
-    final frameHeight = compact ? frameWidth * 0.16 : frameWidth * 0.18;
-    final nameSize = compact ? frameWidth * 0.075 : frameWidth * 0.08;
+    final frameWidth = (headerWidth - inset * 2).clamp(0.0, double.infinity);
+    final natural = frameWidth * aspect;
+    final height = frameHeight ?? natural;
+    final heightScale = natural <= 0 ? 1.0 : (height / natural).clamp(0.65, 1.35);
+    final nameSize = frameWidth * 0.075 * heightScale;
 
     return SizedBox(
       width: headerWidth,
+      height: height,
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: horizontalInset),
+        padding: const EdgeInsets.symmetric(horizontal: inset),
         child: _SurahCartouche(
           surahNumber: surahNumber,
           accentColor: accent,
           frameWidth: frameWidth,
-          frameHeight: frameHeight,
+          frameHeight: height,
           nameFontSize: nameSize,
         ),
       ),
@@ -74,18 +88,16 @@ class _SurahCartouche extends StatelessWidget {
             color: accentColor.withValues(alpha: 0.18),
             colorBlendMode: BlendMode.srcATop,
           ),
-          Padding(
-            padding: EdgeInsets.only(top: frameHeight * 0.06),
-            child: Text(
-              'surah${surahNumber.toString().padLeft(3, '0')}',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: SurahFontHelper.fontFamily,
-                package: 'qcf_quran',
-                fontSize: nameFontSize,
-                color: accentColor,
-                height: 1.0,
-              ),
+          Text(
+            'surah${surahNumber.toString().padLeft(3, '0')}',
+            textAlign: TextAlign.center,
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(
+              fontFamily: SurahFontHelper.fontFamily,
+              package: 'qcf_quran',
+              fontSize: nameFontSize,
+              color: accentColor,
+              height: 1.0,
             ),
           ),
         ],

@@ -11,16 +11,20 @@ import 'piper_tts_client.dart';
 /// Speaks Quran translation with on-device Kokoro (English) or Piper TTS.
 class TranslationTtsService {
   TranslationTtsService({PiperTtsClient? piper})
-      : _piper = piper ?? PiperTtsClient();
+    : _piper = piper ?? PiperTtsClient();
 
   final PiperTtsClient _piper;
   final AudioPlayer _player = AudioPlayer(handleInterruptions: false);
 
   bool _cancelled = false;
+  bool _busy = false;
   int _speakToken = 0;
   Completer<void>? _playbackDone;
 
   bool get isConfigured => true;
+
+  /// True while a translation clip is being prepared or played.
+  bool get isBusy => _busy;
 
   static String languageLabelForEdition(String translationId) {
     if (translationId.startsWith('ur')) return 'Urdu';
@@ -72,55 +76,75 @@ class TranslationTtsService {
 
     final token = ++_speakToken;
     _cancelled = false;
-    final resolved = PiperVoice.resolve(
-      preferredId: voice,
-      translationId: translationId,
-    );
-    if (_cancelled || token != _speakToken) return false;
+    _busy = true;
+    try {
+      final resolved = PiperVoice.resolve(
+        preferredId: voice,
+        translationId: translationId,
+      );
+      if (_cancelled || token != _speakToken) return false;
 
-    final File file = await _piper.synthesizeToFile(
-      text: trimmed,
-      voiceId: resolved.id,
-    );
-    if (_cancelled || token != _speakToken) return false;
-    onAudioReady?.call();
+      final File file = await _piper.synthesizeToFile(
+        text: trimmed,
+        voiceId: resolved.id,
+      );
+      if (_cancelled || token != _speakToken) return false;
+      onAudioReady?.call();
 
-    final done = Completer<void>();
-    _playbackDone = done;
-    var armed = false;
-    late StreamSubscription<PlayerState> sub;
-    sub = _player.playerStateStream.listen((ps) {
-      if (_cancelled || token != _speakToken) {
-        if (!done.isCompleted) done.complete();
-        return;
-      }
-      if (!armed) {
-        if (ps.processingState == ProcessingState.loading ||
-            ps.processingState == ProcessingState.buffering ||
-            ps.processingState == ProcessingState.ready ||
-            ps.playing) {
+      final done = Completer<void>();
+      _playbackDone = done;
+      var accept = false;
+      var armed = false;
+      late StreamSubscription<PlayerState> sub;
+      sub = _player.playerStateStream.listen((ps) {
+        if (!accept) return;
+        if (_cancelled || token != _speakToken) {
+          if (!done.isCompleted) done.complete();
+          return;
+        }
+        if (!armed) {
+          if (ps.processingState == ProcessingState.loading ||
+              ps.processingState == ProcessingState.buffering ||
+              ps.processingState == ProcessingState.ready ||
+              ps.playing) {
+            armed = true;
+          }
+          return;
+        }
+        if (ps.processingState == ProcessingState.completed) {
+          if (!done.isCompleted) done.complete();
+        }
+      });
+
+      try {
+        await _player.stop();
+        if (_cancelled || token != _speakToken) return false;
+        await _player.setAudioSource(AudioSource.file(file.path));
+        if (_cancelled || token != _speakToken) return false;
+        try {
+          final session = await AudioSession.instance;
+          await session.setActive(true);
+        } catch (_) {}
+        accept = true;
+        await _player.play();
+        if (_cancelled || token != _speakToken) return false;
+        final ps = _player.processingState;
+        if (ps == ProcessingState.completed) {
+          if (!done.isCompleted) done.complete();
+        } else if (ps == ProcessingState.loading ||
+            ps == ProcessingState.buffering ||
+            ps == ProcessingState.ready ||
+            _player.playing) {
           armed = true;
         }
-        return;
+        await done.future;
+        return !_cancelled && token == _speakToken;
+      } finally {
+        await sub.cancel();
+        if (_playbackDone == done) _playbackDone = null;
       }
-      if (ps.processingState == ProcessingState.completed) {
-        if (!done.isCompleted) done.complete();
-      }
-    });
-
-    try {
-      await _player.setAudioSource(AudioSource.file(file.path));
-      if (_cancelled || token != _speakToken) return false;
-      try {
-        final session = await AudioSession.instance;
-        await session.setActive(true);
-      } catch (_) {}
-      await _player.play();
-      await done.future;
-      return !_cancelled && token == _speakToken;
     } finally {
-      await sub.cancel();
-      if (_playbackDone == done) _playbackDone = null;
+      _busy = false;
     }
   }
 

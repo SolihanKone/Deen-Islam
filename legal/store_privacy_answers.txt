@@ -9,7 +9,10 @@ How to get a public HTTPS URL (required by both stores):
   2. In the repo, Settings → Pages → Source: Deploy from a branch → /docs.
   3. The URL will look like:
      https://YOUR_GITHUB_USERNAME.github.io/YOUR_REPO_NAME/
-  4. Paste that URL in App Store Connect (App Privacy) and Play Console (Store listing + Data safety).
+  4. The live policy is already at:
+     https://solihankone.github.io/Deen-Islam/
+     Republish docs/index.html after policy edits, then paste that URL in
+     App Store Connect (App Privacy) and Play Console (Store listing + Data safety).
 
 ================================================================
 Apple App Store Connect
@@ -18,7 +21,7 @@ Apple App Store Connect
 App name: Deen Islam
 Bundle ID: com.solihan.deenConnect
 SKU: deen-islam-ios
-Primary category: Lifestyle  (Books is also fine)
+Primary category: Reference  (secondary: Lifestyle)
 Age rating: 4+  /  Made for Kids: No
 
 Export compliance:
@@ -39,7 +42,15 @@ App Privacy (nutrition labels):
         Notes: Optional, while using the app, for prayer times and qibla.
                Stored on device only. Not sent to our servers.
 
-    • Product Interaction (optional to declare)
+    • Coarse Location
+        Purpose: App Functionality
+        Used for tracking: No
+        Linked to identity: No
+        Notes: Only if the user types a city name. That name is sent to
+               Photon (Komoot) and, if needed, OpenStreetMap Nominatim
+               to look up coordinates. GPS is not sent with the search.
+
+    • Product Interaction
         Not collected.
 
   Not collected:
@@ -48,7 +59,7 @@ App Privacy (nutrition labels):
 
   Tracking: No
   Third-party advertising: No
-  Privacy policy URL: (the GitHub Pages URL from above)
+  Privacy policy URL: https://solihankone.github.io/Deen-Islam/
 
 Review notes (optional paste for App Review):
   Deen Islam is a Quran, prayer times, qibla, duas, and tasbeeh companion.
